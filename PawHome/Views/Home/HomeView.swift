@@ -3,6 +3,10 @@ import SwiftData
 
 struct HomeView: View {
     
+    @EnvironmentObject private var locationManager: LocationManager
+
+    @State private var sortByDistance = false
+    
     // MARK: - Navigation
     
     @Binding var selectedTab: AppTab
@@ -24,6 +28,7 @@ struct HomeView: View {
     @State private var searchText = ""
     @State private var selectedReportFilter: ReportFilter = .all
     @State private var selectedSpeciesFilter: SpeciesFilter = .all
+    
     
     private let columns = [
         GridItem(.flexible(), spacing: 16),
@@ -47,7 +52,9 @@ struct HomeView: View {
                 reportFiltersSection
                 
                 speciesFiltersSection
-                
+
+                distanceControlsSection
+
                 reportsSection
                 
                 reunitedSection
@@ -73,6 +80,28 @@ struct HomeView: View {
         }
         .task {
             loadSampleData()
+        }
+        
+        .alert(
+            "Ubicación",
+            isPresented: Binding(
+                get: {
+                    locationManager.errorMessage != nil
+                },
+                set: {
+                    if !$0 {
+                        locationManager.errorMessage = nil
+                    }
+                }
+            )
+        ) {
+
+            Button("Aceptar", role: .cancel) {
+                locationManager.errorMessage = nil
+            }
+
+        } message: {
+            Text(locationManager.errorMessage ?? "")
         }
     }
     
@@ -333,17 +362,28 @@ struct HomeView: View {
                     spacing: 16
                 ) {
                     
-                    ForEach(filteredReports) { report in
-                        
-                        NavigationLink {
-                            
-                            PetDetailView(report: report)
-                            
-                        } label: {
-                            
-                            PetCard(report: report)
+                    ForEach(sortedReports) { report in
+
+                        VStack(alignment: .leading, spacing: 8) {
+
+                            NavigationLink {
+
+                                PetDetailView(report: report)
+
+                            } label: {
+
+                                PetCard(report: report)
+                            }
+                            .buttonStyle(.plain)
+
+                            if let location = locationManager.currentLocation {
+
+                                DistanceBadge(
+                                    report: report,
+                                    userLocation: location
+                                )
+                            }
                         }
-                        .buttonStyle(.plain)
                     }
                 }
             }
@@ -532,6 +572,30 @@ struct HomeView: View {
         }
     }
     
+    // MARK: - Sorted Reports
+
+    private var sortedReports: [PetReport] {
+
+        guard sortByDistance,
+              let location = locationManager.currentLocation else {
+
+            return filteredReports
+        }
+
+        return filteredReports.sorted {
+
+            DistanceHelper.distance(
+                from: location,
+                to: $0
+            ) <
+
+            DistanceHelper.distance(
+                from: location,
+                to: $1
+            )
+        }
+    }
+    
     // MARK: - Reunited Reports
     
     private var reunitedReports: [PetReport] {
@@ -571,4 +635,78 @@ struct HomeView: View {
             print("Failed to load sample data: \(error)")
         }
     }
+    
+    // MARK: - Distance Controls
+
+    private var distanceControlsSection: some View {
+
+        HStack(spacing: 10) {
+
+            Button {
+
+                locationManager.requestLocation()
+
+            } label: {
+
+                HStack(spacing: 6) {
+
+                    if locationManager.isLoading {
+                        ProgressView()
+                    } else {
+                        Image(systemName: "location.fill")
+                    }
+
+                    Text(
+                        locationManager.currentLocation == nil
+                        ? "Activar ubicación"
+                        : "Actualizar ubicación"
+                    )
+                }
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(AppTheme.primary)
+            }
+            .buttonStyle(.plain)
+            .disabled(locationManager.isLoading)
+
+            Spacer()
+
+            Menu {
+
+                Button {
+                    sortByDistance = false
+                } label: {
+                    Label(
+                        "Más recientes",
+                        systemImage: "calendar"
+                    )
+                }
+
+                Button {
+                    sortByDistance = true
+                } label: {
+                    Label(
+                        "Más cercanas",
+                        systemImage: "location"
+                    )
+                }
+                .disabled(
+                    locationManager.currentLocation == nil
+                )
+
+            } label: {
+
+                Label(
+                    sortByDistance
+                    ? "Más cercanas"
+                    : "Más recientes",
+                    systemImage: "arrow.up.arrow.down"
+                )
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppTheme.primary)
+            }
+        }
+        .padding(.vertical, 8)
+    }
 }
+
+

@@ -21,7 +21,7 @@ struct MapView: View {
 
     // MARK: - Location
 
-    @StateObject private var locationManager = LocationManager()
+    @EnvironmentObject private var locationManager: LocationManager
 
     // MARK: - State
 

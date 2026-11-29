@@ -17,6 +17,7 @@ struct PetDetailView: View {
     @Environment(\.openURL)
     private var openURL
 
+    @EnvironmentObject private var locationManager: LocationManager
     @State private var showEditReport = false
     @State private var errorMessage: String?
 
@@ -39,7 +40,9 @@ struct PetDetailView: View {
 
                     headerSection
 
-                    statusSection
+                    TimelineView(.periodic(from: .now, by: 60)) { _ in
+                        statusSection
+                    }
 
                     petInformationSection
 
@@ -439,6 +442,9 @@ struct PetDetailView: View {
             )
 
             PetLocationMap(report: report)
+            if report.status == .active {
+                distanceSection
+            }
 
             VStack(alignment: .leading, spacing: 16) {
 
@@ -709,5 +715,94 @@ struct PetDetailView: View {
                 errorMessage = "No se pudo abrir la aplicación de contacto."
             }
         }
+    }
+    
+    // MARK: - Distance Information
+
+    private var distanceSection: some View {
+
+        VStack(alignment: .leading, spacing: 12) {
+
+            if let location = locationManager.currentLocation {
+
+                HStack(spacing: 14) {
+
+                    Image(systemName: "location.circle.fill")
+                        .font(.largeTitle)
+                        .foregroundStyle(AppTheme.primary)
+
+                    VStack(alignment: .leading, spacing: 5) {
+
+                        Text(
+                            DistanceHelper.formatted(
+                                DistanceHelper.distance(
+                                    from: location,
+                                    to: report
+                                )
+                            )
+                        )
+                        .font(.title2.bold())
+
+                        Text("De tu ubicación actual")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+
+                    Spacer()
+                }
+
+                if DistanceHelper.isWithinSearchRadius(
+                    location: location,
+                    report: report
+                ) {
+
+                    Label(
+                        "Estás dentro del radio de búsqueda",
+                        systemImage: "checkmark.circle.fill"
+                    )
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(AppTheme.primary)
+                }
+
+            } else {
+
+                Button {
+
+                    locationManager.requestLocation()
+
+                } label: {
+
+                    HStack {
+
+                        if locationManager.isLoading {
+                            ProgressView()
+                        } else {
+                            Image(systemName: "location.fill")
+                        }
+
+                        Text("Calcular distancia desde mi ubicación")
+                            .font(.subheadline.weight(.medium))
+
+                        Spacer()
+                    }
+                    .foregroundStyle(AppTheme.primary)
+                }
+                .buttonStyle(.plain)
+                .disabled(locationManager.isLoading)
+            }
+
+            if let message = locationManager.errorMessage {
+
+                Text(message)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(AppTheme.primary.opacity(0.10))
+        .clipShape(
+            RoundedRectangle(cornerRadius: 16)
+        )
     }
 }

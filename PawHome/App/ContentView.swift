@@ -19,6 +19,7 @@ struct ContentView: View {
 
     @State private var selectedTab: AppTab = .home
     @State private var selectedReportType: ReportType = .lost
+    @StateObject private var locationManager = LocationManager()
 
     var body: some View {
         TabView(selection: $selectedTab) {
@@ -80,5 +81,6 @@ struct ContentView: View {
             .tag(AppTab.profile)
         }
         .tint(AppTheme.primary)
+        .environmentObject(locationManager)
     }
 }
