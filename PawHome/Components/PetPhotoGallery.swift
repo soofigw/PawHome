@@ -12,90 +12,208 @@ struct PetPhotoGallery: View {
     let report: PetReport
 
     @State private var selectedIndex = 0
+    @State private var showFullscreen = false
+
+    // MARK: - Images
+
+    private var images: [UIImage] {
+
+        let savedImages = report.photos.compactMap {
+            UIImage(data: $0)
+        }
+
+        if !savedImages.isEmpty {
+            return savedImages
+        }
+
+        let sampleAsset: String
+
+        switch report.name.lowercased() {
+
+        case "luna":
+            sampleAsset = "sample_luna"
+
+        case "milo":
+            sampleAsset = "sample_milo"
+
+        case "max":
+            sampleAsset = "sample_max"
+
+        default:
+            sampleAsset = "sample_found_dog"
+        }
+
+        if !report.isOwnReport,
+           let image = UIImage(named: sampleAsset) {
+
+            return [image]
+        }
+
+        return []
+    }
+
+    // MARK: - Body
 
     var body: some View {
+
         VStack(spacing: 12) {
 
-            if report.photos.isEmpty {
+            if images.isEmpty {
 
-                PetPhotoView(report: report)
-                    .frame(height: 310)
-                    .clipped()
+                placeholderSection
 
             } else {
 
-                TabView(selection: $selectedIndex) {
+                gallerySection
 
-                    ForEach(report.photos.indices, id: \.self) { index in
-
-                        photoView(
-                            data: report.photos[index]
-                        )
-                        .tag(index)
-                    }
+                if images.count > 1 {
+                    pageIndicators
                 }
-                .tabViewStyle(
-                    .page(indexDisplayMode: .never)
-                )
-                .frame(height: 310)
 
-                if report.photos.count > 1 {
-
-                    HStack(spacing: 6) {
-
-                        ForEach(
-                            report.photos.indices,
-                            id: \.self
-                        ) { index in
-
-                            Circle()
-                                .fill(
-                                    selectedIndex == index
-                                    ? AppTheme.primary
-                                    : Color.gray.opacity(0.3)
-                                )
-                                .frame(width: 7, height: 7)
-                        }
-                    }
-
-                    Text(
-                        "\(selectedIndex + 1) de \(report.photos.count) fotografías"
-                    )
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
-                }
+                instructionsSection
             }
         }
-        .onChange(of: report.photos.count) { _, _ in
-            selectedIndex = 0
+        .fullScreenCover(isPresented: $showFullscreen) {
+
+            FullscreenPhotoView(
+                images: images,
+                selectedIndex: selectedIndex
+            )
+        }
+        .onChange(of: images.count) { _, newCount in
+
+            selectedIndex = min(
+                selectedIndex,
+                max(newCount - 1, 0)
+            )
         }
     }
 
-    private func photoView(data: Data) -> some View {
+    // MARK: - Gallery
 
-        GeometryReader { geometry in
+    private var gallerySection: some View {
 
-            Group {
+        TabView(selection: $selectedIndex) {
 
-                if let image = UIImage(data: data) {
+            ForEach(images.indices, id: \.self) { index in
 
-                    Image(uiImage: image)
-                        .resizable()
-                        .scaledToFit()
+                Image(uiImage: images[index])
+                    .resizable()
+                    .scaledToFit()
+                    .frame(
+                        maxWidth: .infinity,
+                        maxHeight: .infinity
+                    )
+                    .background(AppTheme.cardBackground)
+                    .contentShape(Rectangle())
+                    .onTapGesture {
 
-                } else {
-
-                    Image(systemName: "pawprint.fill")
-                        .font(.system(size: 50))
-                        .foregroundStyle(AppTheme.primary)
-                }
+                        selectedIndex = index
+                        showFullscreen = true
+                    }
+                    .tag(index)
+                    .accessibilityLabel(
+                        "Fotografía \(index + 1)"
+                    )
+                    .accessibilityAddTraits(.isButton)
             }
-            .frame(
-                width: geometry.size.width,
-                height: geometry.size.height
-            )
-            .background(AppTheme.cardBackground)
-            .clipped()
         }
+        .tabViewStyle(
+            .page(indexDisplayMode: .never)
+        )
+        .frame(height: 280)
+        .clipShape(
+            RoundedRectangle(cornerRadius: 20)
+        )
+        .overlay(alignment: .topTrailing) {
+
+            fullscreenButton
+                .padding(12)
+        }
+    }
+
+    // MARK: - Fullscreen Button
+
+    private var fullscreenButton: some View {
+
+        Button {
+
+            showFullscreen = true
+
+        } label: {
+
+            Image(
+                systemName: "arrow.up.left.and.arrow.down.right"
+            )
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.white)
+            .frame(width: 38, height: 38)
+            .background(Color.black.opacity(0.55))
+            .clipShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Ampliar fotografía")
+    }
+
+    // MARK: - Page Indicators
+
+    private var pageIndicators: some View {
+
+        HStack(spacing: 6) {
+
+            ForEach(images.indices, id: \.self) { index in
+
+                Capsule()
+                    .fill(
+                        selectedIndex == index
+                            ? AppTheme.primary
+                            : AppTheme.primary.opacity(0.20)
+                    )
+                    .frame(
+                        width: selectedIndex == index ? 20 : 7,
+                        height: 7
+                    )
+            }
+        }
+        .animation(
+            .easeInOut(duration: 0.2),
+            value: selectedIndex
+        )
+    }
+
+    // MARK: - Instructions
+
+    private var instructionsSection: some View {
+
+        Label(
+            "Toca la fotografía para ampliarla",
+            systemImage: "hand.tap"
+        )
+        .font(.caption)
+        .foregroundStyle(.secondary)
+    }
+
+    // MARK: - Placeholder
+
+    private var placeholderSection: some View {
+
+        VStack(spacing: 12) {
+
+            Image(systemName: "pawprint.fill")
+                .font(.system(size: 55))
+                .foregroundStyle(
+                    AppTheme.primary.opacity(0.5)
+                )
+
+            Text("Sin fotografías")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: 280)
+        .background(AppTheme.cardBackground)
+        .clipShape(
+            RoundedRectangle(cornerRadius: 20)
+        )
     }
 }
