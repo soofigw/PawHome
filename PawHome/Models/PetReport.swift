@@ -252,6 +252,34 @@ final class PetReport {
         return hasSightings &&
             !isCurrentlyInTemporaryCare
     }
+    
+    // MARK: - Search Area
+
+    var hasActiveSearchArea: Bool {
+
+        reportType == .lost &&
+        status == .active &&
+        !isCurrentlyInTemporaryCare
+    }
+
+    var searchCenterCoordinate: CLLocationCoordinate2D {
+
+        if reportType == .lost,
+           let latestSighting {
+
+            return latestSighting.coordinate
+        }
+
+        return coordinate
+    }
+
+    var searchCenterLocation: CLLocation {
+
+        CLLocation(
+            latitude: searchCenterCoordinate.latitude,
+            longitude: searchCenterCoordinate.longitude
+        )
+    }
 
     // MARK: - Methods
 

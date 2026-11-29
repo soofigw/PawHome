@@ -15,6 +15,7 @@ final class LocationManager: NSObject,
     // MARK: - Properties
 
     private let manager = CLLocationManager()
+    private var isTrackingEnabled = false
 
     @Published private(set) var currentLocation: CLLocation?
 
@@ -97,6 +98,14 @@ final class LocationManager: NSObject,
             isLoading = false
             errorMessage = "No tenemos permiso para acceder a tu ubicación."
         }
+        if isAuthorized && isTrackingEnabled {
+
+            manager.startUpdatingLocation()
+
+        } else if isDenied {
+
+            manager.stopUpdatingLocation()
+        }
     }
 
     func locationManager(
@@ -109,4 +118,31 @@ final class LocationManager: NSObject,
 
         print("Location error: \(error.localizedDescription)")
     }
+    
+    // MARK: - Automatic Location Tracking
+
+    func startTracking() {
+
+        isTrackingEnabled = true
+
+        guard isAuthorized else {
+            return
+        }
+
+        manager.desiredAccuracy =
+            kCLLocationAccuracyNearestTenMeters
+
+        manager.distanceFilter = 50
+
+        manager.startUpdatingLocation()
+    }
+
+    func stopTracking() {
+
+        isTrackingEnabled = false
+
+        manager.stopUpdatingLocation()
+    }
 }
+
+

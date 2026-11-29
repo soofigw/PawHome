@@ -169,6 +169,20 @@ struct ProfileView: View {
                 )
             }
             .buttonStyle(.plain)
+            
+            NavigationLink {
+
+                AlertSettingsView()
+
+            } label: {
+
+                menuRow(
+                    title: "Alertas de proximidad",
+                    subtitle: "Configura tus notificaciones",
+                    icon: "bell.fill"
+                )
+            }
+            .buttonStyle(.plain)
         }
     }
 

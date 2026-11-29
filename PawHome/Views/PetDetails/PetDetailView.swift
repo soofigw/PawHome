@@ -489,8 +489,7 @@ struct PetDetailView: View {
                 }
                 .font(.subheadline)
 
-                if report.reportType == .lost &&
-                    report.status == .active {
+                if report.hasActiveSearchArea {
 
                     Divider()
 

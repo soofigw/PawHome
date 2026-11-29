@@ -152,10 +152,10 @@ struct MapView: View {
             ForEach(filteredReports) { report in
 
                 if showSearchRadius &&
-                    report.reportType == .lost {
+                    report.hasActiveSearchArea {
 
                     MapCircle(
-                        center: report.coordinate,
+                        center: report.searchCenterCoordinate,
                         radius: report.searchRadius
                     )
                     .foregroundStyle(
@@ -169,7 +169,7 @@ struct MapView: View {
 
                 Annotation(
                     report.displayName,
-                    coordinate: report.coordinate,
+                    coordinate: report.searchCenterCoordinate,
                     anchor: .bottom
                 ) {
 

@@ -16,7 +16,9 @@ enum DistanceHelper {
         to report: PetReport
     ) -> CLLocationDistance {
 
-        location.distance(from: report.location)
+        location.distance(
+            from: report.searchCenterLocation
+        )
     }
 
     // MARK: - Distance Formatting
@@ -42,8 +44,7 @@ enum DistanceHelper {
         report: PetReport
     ) -> Bool {
 
-        guard report.reportType == .lost,
-              report.status == .active else {
+        guard report.hasActiveSearchArea else {
             return false
         }
 
