@@ -23,6 +23,8 @@ struct ContentView: View {
     var body: some View {
         TabView(selection: $selectedTab) {
 
+            // MARK: - Home
+
             NavigationStack {
                 HomeView(
                     selectedTab: $selectedTab,
@@ -34,6 +36,8 @@ struct ContentView: View {
             }
             .tag(AppTab.home)
 
+            // MARK: - Map
+
             NavigationStack {
                 MapView()
             }
@@ -42,13 +46,20 @@ struct ContentView: View {
             }
             .tag(AppTab.map)
 
+            // MARK: - Create Report
+
             NavigationStack {
-                CreateReportView()
+                CreateReportView(
+                    selectedReportType: $selectedReportType,
+                    selectedTab: $selectedTab
+                )
             }
             .tabItem {
                 Label("Publicar", systemImage: "plus.circle.fill")
             }
             .tag(AppTab.createReport)
+
+            // MARK: - Animal Welfare
 
             NavigationStack {
                 WelfareView()
@@ -57,6 +68,8 @@ struct ContentView: View {
                 Label("Ayuda", systemImage: "heart.fill")
             }
             .tag(AppTab.welfare)
+
+            // MARK: - Profile
 
             NavigationStack {
                 ProfileView()
