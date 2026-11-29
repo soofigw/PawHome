@@ -1,17 +1,21 @@
-//
-//  PawHomeApp.swift
-//  PawHome
-//
-//  Created by Sofia on 28/11/26.
-//
-
 import SwiftUI
+import SwiftData
 
 @main
 struct PawHomeApp: App {
+
     var body: some Scene {
         WindowGroup {
             ContentView()
         }
+        .modelContainer(
+            for: [
+                PetReport.self,
+                Sighting.self,
+                FrequentPlace.self,
+                Contact.self,
+                WelfareReport.self
+            ]
+        )
     }
 }

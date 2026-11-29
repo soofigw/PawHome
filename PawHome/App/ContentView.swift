@@ -7,23 +7,27 @@
 
 import SwiftUI
 
+enum AppTab: Hashable {
+    case home
+    case map
+    case createReport
+    case welfare
+    case profile
+}
+
 struct ContentView: View {
 
     @State private var selectedTab: AppTab = .home
-
-    enum AppTab: Hashable {
-        case home
-        case map
-        case createReport
-        case welfare
-        case profile
-    }
+    @State private var selectedReportType: ReportType = .lost
 
     var body: some View {
         TabView(selection: $selectedTab) {
 
             NavigationStack {
-                HomeView()
+                HomeView(
+                    selectedTab: $selectedTab,
+                    selectedReportType: $selectedReportType
+                )
             }
             .tabItem {
                 Label("Inicio", systemImage: "house.fill")
@@ -64,8 +68,4 @@ struct ContentView: View {
         }
         .tint(AppTheme.primary)
     }
-}
-
-#Preview {
-    ContentView()
 }
