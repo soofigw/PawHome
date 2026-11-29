@@ -49,10 +49,14 @@ struct PetDetailView: View {
 
                     descriptionSection
 
-                    locationSection
-                    if report.reportType == .lost {
-                        sightingsSection
+                    if report.reportType == .lost &&
+                        report.status == .active &&
+                        report.hasAudio {
+
+                        voiceSection
                     }
+
+                    locationSection
 
                     if report.reportType == .lost,
                        let reward = report.reward,
@@ -924,5 +928,28 @@ struct PetDetailView: View {
         .clipShape(
             RoundedRectangle(cornerRadius: 16)
         )
+    }
+    
+    // MARK: - Owner Voice
+
+    private var voiceSection: some View {
+
+        VStack(alignment: .leading, spacing: 12) {
+
+            SectionHeader(title: "Voz del dueño")
+
+            if let audioData = report.audioData {
+
+                VoicePlayerView(
+                    audioData: audioData,
+                    audioDuration: report.audioDuration
+                )
+                .padding(16)
+                .background(AppTheme.cardBackground)
+                .clipShape(
+                    RoundedRectangle(cornerRadius: 16)
+                )
+            }
+        }
     }
 }

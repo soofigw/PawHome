@@ -58,6 +58,10 @@ struct CreateReportView: View {
                 petInformationSection
 
                 descriptionSection
+                if viewModel.reportType == .lost {
+
+                    voiceSection
+                }
 
                 locationSection
 
@@ -741,6 +745,28 @@ struct CreateReportView: View {
             .clipShape(
                 RoundedRectangle(cornerRadius: 12)
             )
+        }
+    }
+    // MARK: - Voice Recording
+
+    private var voiceSection: some View {
+
+        FormSection(
+            title: "Voz del dueño (opcional)",
+            icon: "waveform"
+        ) {
+
+            VoiceRecorderView(
+                audioData: $viewModel.audioData,
+                audioDuration: $viewModel.audioDuration
+            )
+
+            Label(
+                "El audio estará disponible para las personas que consulten tu publicación.",
+                systemImage: "info.circle"
+            )
+            .font(.caption)
+            .foregroundStyle(.secondary)
         }
     }
 }
