@@ -12,32 +12,47 @@ struct PetStatusBadge: View {
 
     private var title: String {
         switch report.status {
+
         case .reunited:
             return "De vuelta en casa"
+
         case .closed:
-            return "Cerrado"
+            return "Cerrada"
+
         case .active:
-            return report.reportType == .lost
-                ? "En búsqueda"
-                : "Encontrada"
+            if report.reportType == .lost {
+                return "En búsqueda"
+            }
+
+            return report.isInTemporaryCare
+                ? "Bajo resguardo"
+                : "Avistada"
         }
     }
 
     private var color: Color {
         switch report.status {
+
         case .reunited:
             return AppTheme.reunited
+
         case .closed:
             return .gray
+
         case .active:
-            return report.reportType == .lost
-                ? AppTheme.lost
-                : AppTheme.found
+            if report.reportType == .lost {
+                return AppTheme.lost
+            }
+
+            return report.isInTemporaryCare
+                ? AppTheme.found
+                : AppTheme.sighting
         }
     }
 
     var body: some View {
         HStack(spacing: 5) {
+
             Circle()
                 .fill(color)
                 .frame(width: 6, height: 6)

@@ -282,6 +282,159 @@ final class ReportFormViewModel {
         errorMessage = nil
         showSuccess = false
     }
+    
+    // MARK: - Load Existing Report
+
+    func loadReport(_ report: PetReport) {
+
+        reset()
+
+        reportType = report.reportType
+
+        name = report.name
+        species = report.species
+        breed = report.breed
+        sex = report.sex
+        size = report.size
+        color = report.color
+        age = report.age
+
+        notes = report.notes
+        distinctiveFeatures = report.distinctiveFeatures
+        behavior = report.behavior
+        medicalInformation = report.medicalInformation
+
+        incidentDate = report.incidentDate
+        address = report.address
+        latitude = report.latitude
+        longitude = report.longitude
+        searchRadius = report.searchRadius
+
+        photos = report.photos
+        audioData = report.audioData
+        audioDuration = report.audioDuration
+
+        if let reward = report.reward {
+            rewardText = String(reward)
+        } else {
+            rewardText = ""
+        }
+
+        isInTemporaryCare = report.isInTemporaryCare
+
+        if let contact = report.primaryContact {
+            contactName = contact.name
+            phoneNumber = contact.phoneNumber
+            allowsCalls = contact.allowsCalls
+            allowsWhatsApp = contact.allowsWhatsApp
+
+            alternativePhoneNumber = report.contacts.first {
+                $0.id != contact.id
+            }?.phoneNumber ?? ""
+        }
+    }
+    
+    // MARK: - Update Existing Report
+
+    @discardableResult
+    func updateReport(
+        _ report: PetReport,
+        context: ModelContext
+    ) -> Bool {
+
+        guard report.isOwnReport else {
+            errorMessage = "No puedes editar esta publicación."
+            return false
+        }
+
+        guard validate(),
+              let latitude,
+              let longitude else {
+            return false
+        }
+
+        // Update pet information
+
+        report.name = clean(name)
+        report.species = species
+        report.breed = clean(breed)
+        report.sex = sex
+        report.size = size
+        report.color = clean(color)
+        report.age = clean(age)
+
+        // Update description
+
+        report.notes = clean(notes)
+        report.distinctiveFeatures = clean(distinctiveFeatures)
+        report.behavior = clean(behavior)
+        report.medicalInformation = clean(medicalInformation)
+
+        // Update location
+
+        report.incidentDate = incidentDate
+        report.address = clean(address)
+        report.latitude = latitude
+        report.longitude = longitude
+        report.searchRadius = searchRadius
+
+        // Update multimedia
+
+        report.photos = photos
+        report.audioData = isLostReport ? audioData : nil
+        report.audioDuration = isLostReport ? audioDuration : 0
+
+        // Update additional information
+
+        report.reward = isLostReport ? rewardAmount : nil
+        report.isInTemporaryCare =
+            !isLostReport && isInTemporaryCare
+
+        report.updatedAt = .now
+
+        // Replace contact information
+
+        let previousContacts = report.contacts
+
+        report.contacts.removeAll()
+
+        for contact in previousContacts {
+            context.delete(contact)
+        }
+
+        let primaryContact = Contact(
+            name: clean(contactName),
+            phoneNumber: normalizedPhone,
+            allowsCalls: allowsCalls,
+            allowsWhatsApp: allowsWhatsApp,
+            isPrimary: true
+        )
+
+        report.contacts.append(primaryContact)
+
+        if !normalizedAlternativePhone.isEmpty {
+
+            let alternativeContact = Contact(
+                name: "Contacto alternativo",
+                phoneNumber: normalizedAlternativePhone,
+                allowsCalls: allowsCalls,
+                allowsWhatsApp: allowsWhatsApp
+            )
+
+            report.contacts.append(alternativeContact)
+        }
+
+        do {
+            try context.save()
+            showSuccess = true
+            return true
+
+        } catch {
+            context.rollback()
+            errorMessage = "No se pudieron guardar los cambios."
+            return false
+        }
+    }
 
     // MARK: - Helpers
 

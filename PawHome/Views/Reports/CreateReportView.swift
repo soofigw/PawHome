@@ -8,6 +8,19 @@ import SwiftUI
 import SwiftData
 
 struct CreateReportView: View {
+    
+    // MARK: - Edit Mode
+
+    var editingReport: PetReport? = nil
+
+    @Environment(\.dismiss)
+    private var dismiss
+
+    @State private var hasLoadedReport = false
+
+    private var isEditing: Bool {
+        editingReport != nil
+    }
 
     // MARK: - Navigation
 
@@ -34,7 +47,9 @@ struct CreateReportView: View {
 
                 headerSection
 
-                reportTypeSection
+                if !isEditing {
+                    reportTypeSection
+                }
 
                 informationBanner
 
@@ -59,17 +74,30 @@ struct CreateReportView: View {
             .padding(AppTheme.padding)
         }
         .background(AppTheme.background)
-        .navigationTitle("Publicar")
+        .navigationTitle(
+            isEditing ? "Editar publicación" : "Publicar"
+        )
         .navigationBarTitleDisplayMode(.inline)
         .scrollDismissesKeyboard(.interactively)
         .onAppear {
-            viewModel.reportType = selectedReportType
+            if let editingReport {
+                if !hasLoadedReport {
+                    viewModel.loadReport(editingReport)
+                    hasLoadedReport = true
+                }
+            } else {
+                viewModel.reportType = selectedReportType
+            }
         }
         .onChange(of: selectedReportType) { _, newValue in
-            viewModel.reportType = newValue
+            if !isEditing {
+                viewModel.reportType = newValue
+            }
         }
         .onChange(of: viewModel.reportType) { _, newValue in
-            selectedReportType = newValue
+            if !isEditing {
+                selectedReportType = newValue
+            }
         }
         .sheet(isPresented: $showLocationPicker) {
             NavigationStack {
@@ -98,16 +126,25 @@ struct CreateReportView: View {
             Text(viewModel.errorMessage ?? "")
         }
         .alert(
-            "¡Publicación guardada!",
+            isEditing
+                ? "¡Cambios guardados!"
+                : "¡Publicación guardada!",
             isPresented: $viewModel.showSuccess
         ) {
-            Button("Ir al inicio") {
-                viewModel.reset()
-                selectedTab = .home
+            Button(isEditing ? "Aceptar" : "Ir al inicio") {
+
+                if isEditing {
+                    dismiss()
+                } else {
+                    viewModel.reset()
+                    selectedTab = .home
+                }
             }
         } message: {
             Text(
-                "La información de la mascota se guardó correctamente en este dispositivo."
+                isEditing
+                    ? "La publicación se actualizó correctamente."
+                    : "La información de la mascota se guardó correctamente en este dispositivo."
             )
         }
     }
@@ -118,16 +155,24 @@ struct CreateReportView: View {
 
         VStack(alignment: .leading, spacing: 8) {
 
-            Text("Nueva publicación")
-                .font(.system(
-                    size: 30,
-                    weight: .bold,
-                    design: .rounded
-                ))
+            Text(
+                isEditing
+                    ? "Editar publicación"
+                    : "Nueva publicación"
+            )
+            .font(.system(
+                size: 30,
+                weight: .bold,
+                design: .rounded
+            ))
 
-            Text("Cuéntanos sobre la mascota y ayuda a que regrese a casa.")
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
+            Text(
+                isEditing
+                    ? "Actualiza la información de la mascota."
+                    : "Cuéntanos sobre la mascota y ayuda a que regrese a casa."
+            )
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
         }
     }
 
@@ -383,6 +428,7 @@ struct CreateReportView: View {
             Divider()
 
             Button {
+                print("Opening location picker")
                 showLocationPicker = true
             } label: {
 
@@ -424,6 +470,7 @@ struct CreateReportView: View {
                 .clipShape(
                     RoundedRectangle(cornerRadius: 14)
                 )
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
 
@@ -583,12 +630,27 @@ struct CreateReportView: View {
                 .foregroundStyle(.secondary)
 
             PrimaryButton(
-                title: "Publicar mascota",
-                icon: "pawprint.fill"
+                title: isEditing
+                    ? "Guardar cambios"
+                    : "Publicar mascota",
+                icon: isEditing
+                    ? "checkmark.circle.fill"
+                    : "pawprint.fill"
             ) {
-                viewModel.saveReport(
-                    context: modelContext
-                )
+
+                if let editingReport {
+
+                    viewModel.updateReport(
+                        editingReport,
+                        context: modelContext
+                    )
+
+                } else {
+
+                    viewModel.saveReport(
+                        context: modelContext
+                    )
+                }
             }
 
             Text("Por ahora, las publicaciones se almacenan únicamente en este dispositivo.")
