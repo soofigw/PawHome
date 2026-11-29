@@ -2,65 +2,70 @@ import SwiftUI
 import SwiftData
 
 struct HomeView: View {
-
+    
     // MARK: - Navigation
-
+    
     @Binding var selectedTab: AppTab
     @Binding var selectedReportType: ReportType
-
+    
     // MARK: - SwiftData
-
+    
     @Environment(\.modelContext)
     private var modelContext
-
+    
     @Query(
         sort: \PetReport.createdAt,
         order: .reverse
     )
     private var reports: [PetReport]
-
+    
     // MARK: - State
-
+    
     @State private var searchText = ""
-    @State private var reportFilter: ReportFilter = .all
-    @State private var speciesFilter: SpeciesFilter = .all
-    @State private var errorMessage: String?
-
+    @State private var selectedReportFilter: ReportFilter = .all
+    @State private var selectedSpeciesFilter: SpeciesFilter = .all
+    
     private let columns = [
-        GridItem(.flexible(), spacing: 12),
-        GridItem(.flexible(), spacing: 12)
+        GridItem(.flexible(), spacing: 16),
+        GridItem(.flexible(), spacing: 16)
     ]
-
+    
     // MARK: - Body
-
+    
     var body: some View {
+        
         ScrollView {
+            
             VStack(alignment: .leading, spacing: 24) {
-
-                headerSection
-
-                searchSection
-
+                
+                welcomeSection
+                
                 quickActionsSection
-
-                welfareSection
-
-                petsSection
-
-                if !reunitedReports.isEmpty {
-                    reunionsSection
-                }
+                
+                searchSection
+                
+                reportFiltersSection
+                
+                speciesFiltersSection
+                
+                reportsSection
+                
+                reunitedSection
             }
             .padding(AppTheme.padding)
         }
         .background(AppTheme.background)
         .navigationBarTitleDisplayMode(.inline)
+        .scrollDismissesKeyboard(.interactively)
         .toolbar {
+            
             ToolbarItem(placement: .principal) {
-                HStack(spacing: 7) {
+                
+                HStack(spacing: 8) {
+                    
                     Image(systemName: "pawprint.fill")
                         .foregroundStyle(AppTheme.primary)
-
+                    
                     Text("PawHome")
                         .font(.title2.bold())
                 }
@@ -69,179 +74,248 @@ struct HomeView: View {
         .task {
             loadSampleData()
         }
-        .alert(
-            "Error",
-            isPresented: Binding(
-                get: { errorMessage != nil },
-                set: {
-                    if !$0 {
-                        errorMessage = nil
-                    }
-                }
-            )
-        ) {
-            Button("Aceptar", role: .cancel) {
-                errorMessage = nil
-            }
-        } message: {
-            Text(errorMessage ?? "")
-        }
     }
-
-    // MARK: - Header
-
-    private var headerSection: some View {
+    
+    // MARK: - Welcome
+    
+    private var welcomeSection: some View {
+        
         VStack(alignment: .leading, spacing: 10) {
-
+            
             Label(
                 "Torreón, Coahuila",
                 systemImage: "location.fill"
             )
             .font(.subheadline)
             .foregroundStyle(AppTheme.primary)
-
+            
             Text("Cada huellita merece volver a casa.")
                 .font(.system(
-                    size: 30,
+                    size: 28,
                     weight: .bold,
                     design: .rounded
                 ))
                 .foregroundStyle(AppTheme.primaryText)
-                .fixedSize(
-                    horizontal: false,
-                    vertical: true
-                )
-
-            Text("Encuentra mascotas y ayuda a tu comunidad.")
+            
+            Text("Ayudemos juntos a reunir mascotas con sus familias.")
                 .font(.subheadline)
-                .foregroundStyle(AppTheme.secondaryText)
+                .foregroundStyle(.secondary)
         }
     }
-
-    // MARK: - Search
-
-    private var searchSection: some View {
-        HStack(spacing: 12) {
-
-            Image(systemName: "magnifyingglass")
-                .foregroundStyle(AppTheme.secondaryText)
-
-            TextField(
-                "Buscar una mascota...",
-                text: $searchText
-            )
-            .autocorrectionDisabled()
-
-            if !searchText.isEmpty {
-                Button {
-                    searchText = ""
-                } label: {
-                    Image(systemName: "xmark.circle.fill")
-                        .foregroundStyle(.secondary)
-                }
-                .accessibilityLabel("Limpiar búsqueda")
-            }
-        }
-        .padding(15)
-        .background(AppTheme.cardBackground)
-        .clipShape(
-            RoundedRectangle(cornerRadius: 16)
-        )
-    }
-
+    
     // MARK: - Quick Actions
-
+    
     private var quickActionsSection: some View {
-        HStack(alignment: .top, spacing: 12) {
-
-            ActionCard(
-                title: "Perdí mi mascota",
-                subtitle: "Crea una alerta de búsqueda",
-                icon: "magnifyingglass",
-                color: AppTheme.primary
-            ) {
-                selectedReportType = .lost
-                selectedTab = .createReport
+        
+        VStack(alignment: .leading, spacing: 12) {
+            
+            HStack(spacing: 12) {
+                
+                quickActionCard(
+                    title: "Perdí mi mascota",
+                    subtitle: "Iniciar búsqueda",
+                    icon: "magnifyingglass",
+                    color: AppTheme.primary
+                ) {
+                    
+                    selectedReportType = .lost
+                    selectedTab = .createReport
+                }
+                
+                quickActionCard(
+                    title: "Encontré una mascota",
+                    subtitle: "Ayudarla a volver",
+                    icon: "pawprint.fill",
+                    color: AppTheme.accent
+                ) {
+                    
+                    selectedReportType = .found
+                    selectedTab = .createReport
+                }
             }
-
-            ActionCard(
-                title: "Encontré una mascota",
-                subtitle: "Ayuda a encontrar a su dueño",
-                icon: "pawprint.fill",
-                color: AppTheme.accent
-            ) {
-                selectedReportType = .found
-                selectedTab = .createReport
+            
+            Button {
+                
+                selectedTab = .welfare
+                
+            } label: {
+                
+                HStack(spacing: 14) {
+                    
+                    Image(systemName: "heart.text.square.fill")
+                        .font(.title2)
+                        .foregroundStyle(AppTheme.primary)
+                    
+                    VStack(alignment: .leading, spacing: 4) {
+                        
+                        Text("Bienestar animal")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(AppTheme.primaryText)
+                        
+                        Text("Ayuda a una mascota que lo necesita.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                    
+                    Spacer()
+                    
+                    Image(systemName: "chevron.right")
+                        .font(.caption.bold())
+                        .foregroundStyle(AppTheme.primary)
+                }
+                .padding(16)
+                .background(AppTheme.cardBackground)
+                .clipShape(
+                    RoundedRectangle(cornerRadius: 16)
+                )
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
         }
     }
-
-    // MARK: - Animal Welfare
-
-    private var welfareSection: some View {
-        Button {
-            selectedTab = .welfare
-        } label: {
-            HStack(spacing: 14) {
-
-                Image(systemName: "heart.fill")
-                    .font(.title2)
-                    .foregroundStyle(AppTheme.primary)
-                    .frame(width: 48, height: 48)
-                    .background(
-                        AppTheme.primary.opacity(0.12)
+    
+    private func quickActionCard(
+        title: String,
+        subtitle: String,
+        icon: String,
+        color: Color,
+        action: @escaping () -> Void
+    ) -> some View {
+        
+        Button(action: action) {
+            
+            VStack(alignment: .leading, spacing: 10) {
+                
+                Image(systemName: icon)
+                    .font(.title)
+                    .foregroundStyle(color)
+                
+                Text(title)
+                    .font(.headline)
+                    .foregroundStyle(AppTheme.primaryText)
+                    .fixedSize(
+                        horizontal: false,
+                        vertical: true
                     )
-                    .clipShape(
-                        RoundedRectangle(cornerRadius: 14)
-                    )
-
-                VStack(alignment: .leading, spacing: 4) {
-
-                    Text("Un animal necesita ayuda")
-                        .font(.subheadline.bold())
-                        .foregroundStyle(AppTheme.primaryText)
-
-                    Text("Bienestar animal")
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.secondaryText)
+                
+                Text(subtitle)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+            .frame(
+                maxWidth: .infinity,
+                minHeight: 110,
+                alignment: .leading
+            )
+            .padding(16)
+            .background(color.opacity(0.12))
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: AppTheme.cornerRadius
+                )
+            )
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+    }
+    
+    // MARK: - Search
+    
+    private var searchSection: some View {
+        
+        VStack(alignment: .leading, spacing: 12) {
+            
+            SectionHeader(title: "Mascotas en la comunidad")
+            
+            HStack(spacing: 12) {
+                
+                Image(systemName: "magnifyingglass")
+                    .foregroundStyle(.secondary)
+                
+                TextField(
+                    "Buscar mascotas...",
+                    text: $searchText
+                )
+                .autocorrectionDisabled()
+                
+                if !searchText.isEmpty {
+                    
+                    Button {
+                        
+                        searchText = ""
+                        
+                    } label: {
+                        
+                        Image(systemName: "xmark.circle.fill")
+                            .foregroundStyle(.secondary)
+                    }
+                    .buttonStyle(.plain)
                 }
-
-                Spacer()
-
-                Image(systemName: "chevron.right")
-                    .font(.caption.bold())
-                    .foregroundStyle(AppTheme.primary)
             }
             .padding(14)
             .background(AppTheme.cardBackground)
             .clipShape(
-                RoundedRectangle(cornerRadius: 18)
+                RoundedRectangle(cornerRadius: 14)
             )
         }
-        .buttonStyle(.plain)
     }
-
-    // MARK: - Pet Reports
-
-    private var petsSection: some View {
-        VStack(alignment: .leading, spacing: 16) {
-
-            SectionHeader(
-                title: "Mascotas en tu comunidad"
-            )
-
-            Text(
-                "Publicaciones de mascotas perdidas y encontradas"
-            )
-            .font(.caption)
-            .foregroundStyle(AppTheme.secondaryText)
-
-            reportFiltersSection
-
-            speciesFiltersSection
-
+    
+    // MARK: - Report Filters
+    
+    private var reportFiltersSection: some View {
+        
+        ScrollView(.horizontal, showsIndicators: false) {
+            
+            HStack(spacing: 8) {
+                
+                ForEach(ReportFilter.allCases) { filter in
+                    
+                    FilterChip(
+                        title: filter.title,
+                        isSelected: selectedReportFilter == filter
+                    ) {
+                        
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            selectedReportFilter = filter
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    // MARK: - Species Filters
+    
+    private var speciesFiltersSection: some View {
+        
+        ScrollView(.horizontal, showsIndicators: false) {
+            
+            HStack(spacing: 8) {
+                
+                ForEach(SpeciesFilter.allCases) { filter in
+                    
+                    FilterChip(
+                        title: filter.title,
+                        isSelected: selectedSpeciesFilter == filter
+                    ) {
+                        
+                        withAnimation(.easeInOut(duration: 0.2)) {
+                            selectedSpeciesFilter = filter
+                        }
+                    }
+                }
+            }
+        }
+    }
+    
+    // MARK: - Active Reports
+    
+    private var reportsSection: some View {
+        
+        Group {
+            
             if filteredReports.isEmpty {
-
+                
                 ContentUnavailableView(
                     "No hay mascotas",
                     systemImage: "pawprint",
@@ -249,226 +323,252 @@ struct HomeView: View {
                         "No encontramos publicaciones con estos filtros."
                     )
                 )
-                .padding(.vertical, 15)
-
+                .frame(minHeight: 200)
+                
             } else {
-
+                
                 LazyVGrid(
                     columns: columns,
                     alignment: .leading,
                     spacing: 16
                 ) {
+                    
                     ForEach(filteredReports) { report in
-                        PetCard(report: report)
+                        
+                        NavigationLink {
+                            
+                            PetDetailView(report: report)
+                            
+                        } label: {
+                            
+                            PetCard(report: report)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
             }
         }
     }
-
-    // MARK: - Report Filters
-
-    private var reportFiltersSection: some View {
-        ScrollView(
-            .horizontal,
-            showsIndicators: false
-        ) {
-            HStack(spacing: 8) {
-
-                ForEach(ReportFilter.allCases) { filter in
-
-                    FilterChip(
-                        title: filter.title,
-                        isSelected: reportFilter == filter
-                    ) {
-                        reportFilter = filter
-                    }
+    
+    // MARK: - Reunited Pets
+    
+    @ViewBuilder
+    private var reunitedSection: some View {
+        
+        if !reunitedReports.isEmpty {
+            
+            VStack(alignment: .leading, spacing: 16) {
+                
+                SectionHeader(title: "De vuelta en casa")
+                
+                Text("Historias que nos recuerdan que cada ayuda cuenta.")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                
+                ForEach(reunitedReports) { report in
+                    
+                    reunitedCard(report: report)
                 }
             }
         }
     }
-
-    // MARK: - Species Filters
-
-    private var speciesFiltersSection: some View {
-        ScrollView(
-            .horizontal,
-            showsIndicators: false
-        ) {
-            HStack(spacing: 8) {
-
-                ForEach(SpeciesFilter.allCases) { filter in
-
-                    FilterChip(
-                        title: filter.title,
-                        isSelected: speciesFilter == filter
-                    ) {
-                        speciesFilter = filter
-                    }
-                }
-            }
-        }
-    }
-
-    // MARK: - Reunions
-
-    private var reunionsSection: some View {
-        VStack(alignment: .leading, spacing: 14) {
-
-            SectionHeader(
-                title: "De vuelta en casa"
-            )
-
-            Text(
-                "Historias que nos recuerdan que cada ayuda cuenta."
-            )
-            .font(.subheadline)
-            .foregroundStyle(AppTheme.secondaryText)
-
-            ForEach(reunitedReports) { report in
-
+    
+    private func reunitedCard(
+        report: PetReport
+    ) -> some View {
+        
+        HStack(spacing: 12) {
+            
+            NavigationLink {
+                
+                PetDetailView(report: report)
+                
+            } label: {
+                
                 HStack(spacing: 14) {
-
+                    
                     PetPhotoView(report: report)
                         .frame(width: 90, height: 90)
                         .clipShape(
                             RoundedRectangle(cornerRadius: 14)
                         )
-
-                    VStack(alignment: .leading, spacing: 7) {
-
+                    
+                    VStack(alignment: .leading, spacing: 8) {
+                        
                         PetStatusBadge(report: report)
-
+                        
                         Text(report.displayName)
                             .font(.headline)
-
-                        if report.reportType == .lost {
-                            Text(
-                                "Regresó después de \(report.daysMissing) días"
-                            )
+                            .foregroundStyle(AppTheme.primaryText)
+                        
+                        Text(reunionText(report))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        }
                     }
-
-                    Spacer()
-
-                    Image(systemName: "heart.fill")
-                        .foregroundStyle(AppTheme.primary)
+                    
+                    Spacer(minLength: 0)
                 }
-                .padding(12)
-                .background(AppTheme.cardBackground)
-                .clipShape(
-                    RoundedRectangle(cornerRadius: 18)
-                )
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            
+            Button {
+                
+                toggleFavorite(report)
+                
+            } label: {
+                
+                Image(
+                    systemName: report.isFavorite
+                    ? "heart.fill"
+                    : "heart"
+                )
+                .font(.title3)
+                .foregroundStyle(AppTheme.primary)
+                .frame(width: 36, height: 44)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                report.isFavorite
+                ? "Quitar de favoritos"
+                : "Agregar a favoritos"
+            )
+        }
+        .padding(12)
+        .background(AppTheme.cardBackground)
+        .clipShape(
+            RoundedRectangle(
+                cornerRadius: AppTheme.cornerRadius
+            )
+        )
+    }
+    
+    private func reunionText(
+        _ report: PetReport
+    ) -> String {
+        
+        if report.reportType == .found {
+            return "Regresó con su familia"
+        }
+        
+        switch report.daysMissing {
+            
+        case 0:
+            return "Regresó el mismo día"
+            
+        case 1:
+            return "Regresó después de 1 día"
+            
+        default:
+            return "Regresó después de \(report.daysMissing) días"
         }
     }
-
+    
     // MARK: - Filtered Reports
-
+    
     private var filteredReports: [PetReport] {
-
+        
         reports.filter { report in
-
+            
             guard report.status == .active else {
                 return false
             }
-
+            
             let matchesReportType: Bool
-
-            switch reportFilter {
-
+            
+            switch selectedReportFilter {
+                
             case .all:
                 matchesReportType = true
-
+                
             case .lost:
                 matchesReportType = report.reportType == .lost
-
+                
             case .found:
                 matchesReportType = report.reportType == .found
             }
-
+            
             let matchesSpecies: Bool
-
-            switch speciesFilter {
-
+            
+            switch selectedSpeciesFilter {
+                
             case .all:
                 matchesSpecies = true
-
+                
             case .dogs:
                 matchesSpecies = report.species == .dog
-
+                
             case .cats:
                 matchesSpecies = report.species == .cat
-
+                
             case .others:
                 matchesSpecies = report.species == .other
             }
-
+            
             let query = searchText.trimmingCharacters(
                 in: .whitespacesAndNewlines
             )
-
+            
             let searchableFields = [
+                report.name,
                 report.displayName,
+                report.species.title,
                 report.breed,
                 report.color,
-                report.species.title,
                 report.address,
                 report.distinctiveFeatures,
                 report.notes
             ]
-
-            let matchesSearch = query.isEmpty ||
-                searchableFields.contains {
-                    $0.localizedStandardContains(query)
-                }
-
+            
+            let matchesSearch =
+            query.isEmpty ||
+            searchableFields.contains {
+                $0.localizedStandardContains(query)
+            }
+            
             return matchesReportType &&
-                matchesSpecies &&
-                matchesSearch
+            matchesSpecies &&
+            matchesSearch
         }
     }
-
+    
     // MARK: - Reunited Reports
-
+    
     private var reunitedReports: [PetReport] {
-        reports.filter {
-            $0.status == .reunited
+        
+        reports
+            .filter {
+                $0.status == .reunited
+            }
+            .sorted {
+                ($0.reunitedAt ?? $0.updatedAt) >
+                ($1.reunitedAt ?? $1.updatedAt)
+            }
+    }
+    
+    // MARK: - Favorites
+    
+    private func toggleFavorite(_ report: PetReport) {
+        
+        report.toggleFavorite()
+        
+        do {
+            try modelContext.save()
+        } catch {
+            modelContext.rollback()
+            print("Failed to update favorite: \(error)")
         }
     }
-
+    
     // MARK: - Sample Data
-
+    
     private func loadSampleData() {
         do {
             try SampleData.seedIfNeeded(
                 context: modelContext
             )
         } catch {
-            errorMessage = error.localizedDescription
+            print("Failed to load sample data: \(error)")
         }
     }
-}
-
-// MARK: - Preview
-
-#Preview {
-    NavigationStack {
-        HomeView(
-            selectedTab: .constant(.home),
-            selectedReportType: .constant(.lost)
-        )
-    }
-    .modelContainer(
-        for: [
-            PetReport.self,
-            Sighting.self,
-            FrequentPlace.self,
-            Contact.self,
-            WelfareReport.self
-        ],
-        inMemory: true
-    )
 }

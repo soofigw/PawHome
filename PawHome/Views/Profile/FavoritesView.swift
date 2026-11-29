@@ -40,7 +40,13 @@ struct FavoritesView: View {
 
                         HStack {
 
-                            ReportRowView(report: report)
+                            NavigationLink {
+                                PetDetailView(report: report)
+                            } label: {
+                                ReportRowView(report: report)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
 
                             Button {
                                 removeFavorite(report)

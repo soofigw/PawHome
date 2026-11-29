@@ -116,14 +116,17 @@ struct ProfileView: View {
 
                 ForEach(Array(ownReports.prefix(3))) { report in
 
-                    ReportRowView(report: report)
-                        .padding(12)
-                        .background(AppTheme.cardBackground)
-                        .clipShape(
-                            RoundedRectangle(
-                                cornerRadius: 18
+                    NavigationLink {
+                        PetDetailView(report: report)
+                    } label: {
+                        ReportRowView(report: report)
+                            .padding(12)
+                            .background(AppTheme.cardBackground)
+                            .clipShape(
+                                RoundedRectangle(cornerRadius: 18)
                             )
-                        )
+                    }
+                    .buttonStyle(.plain)
                 }
             }
 

@@ -168,7 +168,13 @@ struct MyReportsView: View {
 
         HStack(spacing: 10) {
 
-            ReportRowView(report: report)
+            NavigationLink {
+                PetDetailView(report: report)
+            } label: {
+                ReportRowView(report: report)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
 
             Menu {
 
