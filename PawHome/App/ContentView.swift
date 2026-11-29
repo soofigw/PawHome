@@ -8,14 +8,61 @@
 import SwiftUI
 
 struct ContentView: View {
+
+    @State private var selectedTab: AppTab = .home
+
+    enum AppTab: Hashable {
+        case home
+        case map
+        case createReport
+        case welfare
+        case profile
+    }
+
     var body: some View {
-        VStack {
-            Image(systemName: "globe")
-                .imageScale(.large)
-                .foregroundStyle(.tint)
-            Text("Hello, world!")
+        TabView(selection: $selectedTab) {
+
+            NavigationStack {
+                HomeView()
+            }
+            .tabItem {
+                Label("Inicio", systemImage: "house.fill")
+            }
+            .tag(AppTab.home)
+
+            NavigationStack {
+                MapView()
+            }
+            .tabItem {
+                Label("Mapa", systemImage: "map.fill")
+            }
+            .tag(AppTab.map)
+
+            NavigationStack {
+                CreateReportView()
+            }
+            .tabItem {
+                Label("Publicar", systemImage: "plus.circle.fill")
+            }
+            .tag(AppTab.createReport)
+
+            NavigationStack {
+                WelfareView()
+            }
+            .tabItem {
+                Label("Ayuda", systemImage: "heart.fill")
+            }
+            .tag(AppTab.welfare)
+
+            NavigationStack {
+                ProfileView()
+            }
+            .tabItem {
+                Label("Perfil", systemImage: "person.crop.circle.fill")
+            }
+            .tag(AppTab.profile)
         }
-        .padding()
+        .tint(AppTheme.primary)
     }
 }
 
