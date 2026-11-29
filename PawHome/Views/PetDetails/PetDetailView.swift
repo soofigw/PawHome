@@ -438,6 +438,8 @@ struct PetDetailView: View {
                 : "Lugar del encuentro"
             )
 
+            PetLocationMap(report: report)
+
             VStack(alignment: .leading, spacing: 16) {
 
                 Label(
@@ -504,7 +506,7 @@ struct PetDetailView: View {
 
         return "\(Int(report.searchRadius)) m"
     }
-
+    
     // MARK: - Reward
 
     private func rewardSection(
