@@ -14,26 +14,45 @@ struct PetMapMarker: View {
 
     private var markerColor: Color {
 
-        if report.reportType == .lost {
-            return AppTheme.lost
+        if report.status == .reunited {
+            return AppTheme.reunited
         }
 
-        return report.isInTemporaryCare
-            ? AppTheme.found
-            : AppTheme.sighting
+        if report.status == .closed {
+            return .gray
+        }
+
+        if report.isCurrentlyInTemporaryCare {
+            return AppTheme.found
+        }
+
+        if report.isCurrentlySighted {
+            return AppTheme.sighting
+        }
+
+        return AppTheme.lost
     }
 
     private var markerIcon: String {
 
-        if report.reportType == .lost {
-            return "pawprint.fill"
+        if report.status == .reunited {
+            return "heart.fill"
         }
 
-        return report.isInTemporaryCare
-            ? "house.fill"
-            : "eye.fill"
-    }
+        if report.status == .closed {
+            return "archivebox.fill"
+        }
 
+        if report.isCurrentlyInTemporaryCare {
+            return "house.fill"
+        }
+
+        if report.isCurrentlySighted {
+            return "eye.fill"
+        }
+
+        return "pawprint.fill"
+    }
     var body: some View {
 
         VStack(spacing: -5) {

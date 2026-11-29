@@ -11,6 +11,7 @@ struct PetStatusBadge: View {
     let report: PetReport
 
     private var title: String {
+
         switch report.status {
 
         case .reunited:
@@ -20,17 +21,21 @@ struct PetStatusBadge: View {
             return "Cerrada"
 
         case .active:
-            if report.reportType == .lost {
-                return "En búsqueda"
+
+            if report.isCurrentlyInTemporaryCare {
+                return "Bajo resguardo"
             }
 
-            return report.isInTemporaryCare
-                ? "Bajo resguardo"
-                : "Avistada"
+            if report.isCurrentlySighted {
+                return "Avistada"
+            }
+
+            return "En búsqueda"
         }
     }
 
     private var color: Color {
+
         switch report.status {
 
         case .reunited:
@@ -40,17 +45,21 @@ struct PetStatusBadge: View {
             return .gray
 
         case .active:
-            if report.reportType == .lost {
-                return AppTheme.lost
+
+            if report.isCurrentlyInTemporaryCare {
+                return AppTheme.found
             }
 
-            return report.isInTemporaryCare
-                ? AppTheme.found
-                : AppTheme.sighting
+            if report.isCurrentlySighted {
+                return AppTheme.sighting
+            }
+
+            return AppTheme.lost
         }
     }
 
     var body: some View {
+
         HStack(spacing: 5) {
 
             Circle()

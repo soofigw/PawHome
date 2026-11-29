@@ -349,10 +349,12 @@ struct MapView: View {
                 return true
 
             case .lost:
-                return report.reportType == .lost
+                return report.reportType == .lost &&
+                    !report.isCurrentlyInTemporaryCare
 
             case .found:
-                return report.reportType == .found
+                return report.reportType == .found ||
+                    report.isCurrentlyInTemporaryCare
             }
         }
     }

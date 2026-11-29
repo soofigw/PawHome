@@ -221,6 +221,37 @@ final class PetReport {
     var hasAudio: Bool {
         audioData != nil
     }
+    
+    var hasSightings: Bool {
+        !sightings.isEmpty
+    }
+
+    var isCurrentlyInTemporaryCare: Bool {
+
+        guard status == .active else {
+            return false
+        }
+
+        if reportType == .found {
+            return isInTemporaryCare
+        }
+
+        return latestSighting?.isInTemporaryCare ?? false
+    }
+
+    var isCurrentlySighted: Bool {
+
+        guard status == .active else {
+            return false
+        }
+
+        if reportType == .found {
+            return !isInTemporaryCare
+        }
+
+        return hasSightings &&
+            !isCurrentlyInTemporaryCare
+    }
 
     // MARK: - Methods
 

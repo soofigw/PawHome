@@ -517,15 +517,19 @@ struct HomeView: View {
             let matchesReportType: Bool
             
             switch selectedReportFilter {
-                
+
             case .all:
                 matchesReportType = true
-                
+
             case .lost:
-                matchesReportType = report.reportType == .lost
-                
+                matchesReportType =
+                    report.reportType == .lost &&
+                    !report.isCurrentlyInTemporaryCare
+
             case .found:
-                matchesReportType = report.reportType == .found
+                matchesReportType =
+                    report.reportType == .found ||
+                    report.isCurrentlyInTemporaryCare
             }
             
             let matchesSpecies: Bool

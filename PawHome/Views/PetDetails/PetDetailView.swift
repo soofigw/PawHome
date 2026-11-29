@@ -20,6 +20,7 @@ struct PetDetailView: View {
     @EnvironmentObject private var locationManager: LocationManager
     @State private var showEditReport = false
     @State private var errorMessage: String?
+    @State private var showCreateSighting = false
 
     private let columns = [
         GridItem(.flexible()),
@@ -49,6 +50,9 @@ struct PetDetailView: View {
                     descriptionSection
 
                     locationSection
+                    if report.reportType == .lost {
+                        sightingsSection
+                    }
 
                     if report.reportType == .lost,
                        let reward = report.reward,
@@ -122,6 +126,13 @@ struct PetDetailView: View {
                             }
                         }
                     }
+            }
+        }
+        .sheet(isPresented: $showCreateSighting) {
+
+            NavigationStack {
+
+                CreateSightingView(report: report)
             }
         }
         .alert(
@@ -215,37 +226,40 @@ struct PetDetailView: View {
 
             case .active:
 
-                if report.reportType == .lost {
+                VStack(alignment: .leading, spacing: 12) {
 
-                    statusBanner(
-                        title: missingDaysTitle,
-                        subtitle: "Desde su desaparición",
-                        icon: "calendar",
-                        color: AppTheme.lost
-                    )
+                    if report.isCurrentlyInTemporaryCare {
 
-                } else if report.isInTemporaryCare {
+                        statusBanner(
+                            title: "Bajo resguardo temporal",
+                            subtitle: "El último reporte indica que alguien está cuidando de la mascota. El reencuentro aún no ha sido confirmado.",
+                            icon: "house.fill",
+                            color: AppTheme.found
+                        )
 
-                    statusBanner(
-                        title: "Bajo resguardo temporal",
-                        subtitle: "La persona que la encontró está cuidando de ella mientras localiza a su familia.",
-                        icon: "house.fill",
-                        color: AppTheme.found
-                    )
+                    } else if report.isCurrentlySighted {
 
-                } else {
+                        statusBanner(
+                            title: "Mascota avistada",
+                            subtitle: "Se ha reportado su ubicación, pero todavía no se confirma que esté en casa.",
+                            icon: "eye.fill",
+                            color: AppTheme.sighting
+                        )
+                    }
 
-                    statusBanner(
-                        title: "Mascota avistada",
-                        subtitle: "Fue vista en la ubicación reportada, pero no está bajo resguardo.",
-                        icon: "eye.fill",
-                        color: AppTheme.sighting
-                    )
+                    if report.reportType == .lost {
+
+                        statusBanner(
+                            title: missingDaysTitle,
+                            subtitle: "Desde su desaparición",
+                            icon: "calendar",
+                            color: AppTheme.lost
+                        )
+                    }
                 }
             }
         }
     }
-
     private var missingDaysTitle: String {
 
         switch report.daysMissing {
@@ -684,6 +698,113 @@ struct PetDetailView: View {
             )
             .font(.caption)
             .foregroundStyle(.secondary)
+        }
+    }
+    
+    // MARK: - Sightings
+
+    private var sortedSightings: [Sighting] {
+
+        report.sightings.sorted {
+            $0.date > $1.date
+        }
+    }
+
+    private var sightingsSection: some View {
+
+        VStack(alignment: .leading, spacing: 16) {
+
+            HStack {
+
+                SectionHeader(title: "Avistamientos")
+
+                Spacer()
+
+                Text("\(report.sightings.count)")
+                    .font(.caption.bold())
+                    .foregroundStyle(AppTheme.primary)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 6)
+                    .background(
+                        AppTheme.primary.opacity(0.12)
+                    )
+                    .clipShape(Capsule())
+            }
+
+            if sortedSightings.isEmpty {
+
+                VStack(spacing: 12) {
+
+                    Image(systemName: "eye.slash")
+                        .font(.largeTitle)
+                        .foregroundStyle(AppTheme.primary)
+
+                    Text("Sin avistamientos")
+                        .font(.subheadline.bold())
+
+                    Text(
+                        "Todavía no se han registrado avistamientos de esta mascota."
+                    )
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .multilineTextAlignment(.center)
+                }
+                .frame(maxWidth: .infinity)
+                .padding(24)
+                .background(AppTheme.cardBackground)
+                .clipShape(
+                    RoundedRectangle(cornerRadius: 16)
+                )
+
+            } else {
+
+                if let latestSighting = sortedSightings.first {
+
+                    HStack(spacing: 10) {
+
+                        Image(systemName: "clock.fill")
+                            .foregroundStyle(AppTheme.primary)
+
+                        VStack(alignment: .leading, spacing: 4) {
+
+                            Text("Último avistamiento")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+
+                            Text(
+                                latestSighting.date,
+                                style: .relative
+                            )
+                            .font(.subheadline.bold())
+                        }
+
+                        Spacer()
+                    }
+                    .padding(14)
+                    .background(
+                        AppTheme.primary.opacity(0.10)
+                    )
+                    .clipShape(
+                        RoundedRectangle(cornerRadius: 14)
+                    )
+                }
+
+                ForEach(sortedSightings) { sighting in
+
+                    SightingCard(sighting: sighting)
+                }
+            }
+
+            if report.status == .active {
+
+                PrimaryButton(
+                    title: "He visto a esta mascota",
+                    icon: "eye.fill"
+                ) {
+
+                    showCreateSighting = true
+                }
+            }
         }
     }
 
