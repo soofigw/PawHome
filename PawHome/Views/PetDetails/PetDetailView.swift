@@ -58,6 +58,10 @@ struct PetDetailView: View {
 
                     locationSection
 
+                    if report.reportType == .lost {
+                        sightingsSection
+                    }
+
                     if report.reportType == .lost,
                        let reward = report.reward,
                        reward > 0,
